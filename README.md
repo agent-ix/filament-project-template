@@ -39,13 +39,15 @@ You need Docker and a GitHub account.
 
    ```
    cd system
-   fsl run requests/over-limit.json --format json
+   fsl run requests/over-limit.json
    echo "exit $?"
    cd ..
    ```
 
    ```
-   {"artifacts":[],"category":"violation","diagnostics":[],"format":"filament-outcome/1","items":[{"category":"violation","cause":null,"clause":"WithinLimit","request_index":0,"result":"refuted"}],"last_stage":"S6a","operation":"monitor","result":null}
+   run: violation (exit 10) at stage execution
+   item 0: refuted (violation) clause WithinLimit
+     witness: self.balance = 1500, self.limit = 1000
    exit 10
    ```
 
@@ -70,7 +72,7 @@ You need Docker and a GitHub account.
 
 ### Change the model
 
-The model is the description in [system/model/account.mjs](system/model/account.mjs): one type, `Account`, with the fields `balance` and `limit` and the operation `withdraw`. The driver reads models as generated JSON today, and the generator in [tools/model.mjs](tools/model.mjs) writes that JSON until the language can declare a model.
+The model is the description in [system/model/account.mjs](system/model/account.mjs): one type, `Account`, with the fields `balance` and `limit` and the operation `withdraw`. This template keeps its model as a generated file: the generator in [tools/model.mjs](tools/model.mjs) writes the description as the JSON that the driver reads.
 
 1. Edit `system/model/account.mjs`. Add a field, a type or an operation.
 2. Run `make models` to write `system/model/project.semantic-ir.json`.
@@ -82,7 +84,7 @@ The model is the description in [system/model/account.mjs](system/model/account.
 1. Write the rule in [system/rules/account.fsl](system/rules/account.fsl). An `invariant` is a rule about data, and a `post` is a rule about the result of an operation.
 2. Add a data snapshot for a case that holds and one for a case that does not, in `system/data/`.
 3. Add a request file for each case in `system/requests/`. Copy `within-limit.json` and change the clause name and the data path.
-4. Add an entry for each case to [system/example.toml](system/example.toml). A case records the exit code it must give: 0 holds, 10 violated, 20 refused, 22 incomplete data, 21 not available yet.
+4. Add an entry for each case to [system/example.toml](system/example.toml). A case records the exit code it must give: 0 holds, 10 violated, 11 undecided in a finite observation window, 20 refused, 21 unsupported, 22 incomplete or inconclusive, 30 internal failure.
 5. Run `make record` to write the recorded output into `system/expected/`, then read it. A failing case must fail for the reason it is meant to show. Then run `make check`.
 
 ## Folder layout
